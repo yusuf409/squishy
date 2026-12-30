@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Squishy Atölyem</title>
+<meta name="claude:search" content="Çocuklar için Türkçe kağıt squishy yapım uygulaması. Bir squishy seçilir, adım adım canlandırmayla ve sesli anlatımla nasıl yapıldığı izlenir, sonunda ekranda sıkılır. Renkli, büyük düğmeli bir atölye.">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#e8f6ff;--ink:#2b2350;--card:#fff;--a:#6c4ce0;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#1d1838;--ink:#f3efff;--card:#2e2755;--a:#a993ff;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#1d1838;--ink:#f3efff;--card:#2e2755;--a:#a993ff;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 18px/1.4 'Baloo 2',system-ui,sans-serif}
+main{max-width:640px;margin:auto;padding:16px}
+h1{font-weight:800;font-size:2.2rem;margin:0}
+h2{margin:8px 0;font-size:1.7rem}
+button{font:800 1rem 'Baloo 2',system-ui,sans-serif;color:var(--ink);background:var(--card);border:3px solid transparent;border-radius:18px;padding:8px 16px;cursor:pointer}
+button:focus-visible,button[aria-pressed=true]{border-color:var(--a);outline:0}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:12px}
+.sq{padding:10px 4px;border-radius:42% 42% 36% 36%;transition:transform .15s}
+.sq b{display:block;font-size:3rem;font-weight:500}
+.sq:active{transform:scale(1.15,.75)}
+#stage{height:290px;background:var(--card);border-radius:28px;display:grid;place-items:center;position:relative}
+#shape{background:#fff;border-radius:24px;padding:6px;transition:transform .2s;cursor:pointer;user-select:none}
+#shape.squish{transform:scale(1.2,.75)}
+#text{min-height:6em;font-size:1.2rem}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<section id="home">
+<h1>Squishy Atölyem</h1>
+<p>Bir squishy seç, birlikte yapalım!</p>
+<div class="row" id="cats"></div>
+<div class="grid" id="grid"></div>
+</section>
+<section id="make" hidden>
+<button id="back">Geri dön</button>
+<h2 id="name"></h2>
+<div id="stage"><div id="shape" role="button" tabindex="0" aria-label="Squishy"><div></div></div></div>
+<p id="text" aria-live="polite"></p>
+<div class="row"><button id="prev">Önceki</button><button id="play">▶ Oynat</button><button id="next">Sonraki</button><button id="say">🔊 Oku</button></div>
+<p>Malzemeler: kağıt, cetvel, boya kalemleri, şeffaf bant, makas ve elyaf (ya da ince sünger parçaları). Makas kullanırken bir büyüğünden yardım iste.</p>
+</section>
+</main>
+<script>
+const D={
+"Eşyalar ve kutular":"🧈 Tereyağı,⚽ Top,🎒 Çanta,🕯️ Mum,✏️ Silgi,📷 Fotoğraf makinesi,📺 Televizyon,🎮 Oyun kumandası,🥛 Süt kutusu,🧃 Meyve suyu,🧀 Peynir,🍞 Tost ekmeği,🧼 Sabun,🎁 Hediye kutusu,🎲 Zar,📚 Kitap,🍿 Patlamış mısır,📱 Telefon",
+"Yiyecek":"🍓 Çilek,🍉 Karpuz,🍩 Donut,🍦 Dondurma,🧁 Kek,🍑 Şeftali,🥑 Avokado,🍕 Pizza,🍪 Kurabiye,🍋 Limon,🍒 Kiraz,🧋 Boncuklu çay,🍔 Hamburger,🍟 Patates,🥞 Krep,🍎 Elma,🍍 Ananas,🥕 Havuç,🍭 Lolipop,🍣 Suşi,🥟 Mantı,🍇 Üzüm",
+"Hayvan":"🦋 Kelebek,🐱 Kedi,🐼 Panda,🐰 Tavşan,🐸 Kurbağa,🐧 Penguen,🐻 Ayı,🐙 Ahtapot,🦄 Tek boynuz,🐝 Arı,🐢 Kaplumbağa,🐳 Balina,🐶 Köpek,🐥 Civciv,🐨 Koala,🦊 Tilki,🐷 Domuzcuk,🐠 Balık,🐞 Uğur böceği,🦕 Dinozor",
+"Şekil ve doğa":"💗 Kalp,⭐ Yıldız,☁️ Bulut,🌈 Gökkuşağı,🌸 Çiçek,🌙 Ay,🍄 Mantar,🎀 Fiyonk,🌵 Kaktüs,🎈 Balon,☀️ Güneş,💎 Elmas,🌷 Lale,🍀 Yonca,👑 Taç,🚀 Roket"};
+const P={heart:"M100 170C20 115 20 35 70 35Q95 35 100 62Q105 35 130 35C180 35 180 115 100 170Z",
+star:"M100 20L122 75L182 78L135 116L151 174L100 141L49 174L65 116L18 78L78 75Z",
+tri:"M100 25L178 165Q100 190 22 165Z",
+fly:"M100 70C140 0 200 40 165 95C205 140 140 195 100 130C60 195-5 140 35 95C0 40 60 0 100 70Z",
+round:"M100 30C150 30 175 60 175 100S150 170 100 170S25 140 25 100S50 30 100 30Z"};
+const C="ffd84d ffa3b8 c98b5e url(#rb) ffe66b a9a6f0 f5b83d b5d98a cfe9ff ffa94d ffcb45 e8b878 bfeedd ff9ecb d9d4ff 9ed8a0 ff8f8f b9c4d6 ff7b86 ff6f7d ffa8d0 ffc9de ffc48a ffbf9e b7d66b ffc857 d9a066 fff06a ff6b7a d8b08c f0a860 ffd35c f2c27b ff7468 ffd23f ff9a3d ff8fd0 ffb3a1 f7e6c4 b79ae8 9fd4ff ffbe85 e6e6f2 ffd9e6 9fdc7a b8c6e0 d8b094 ff9c9c f3c4ff ffd45c a8d98f 8cc8f0 e8c49a ffee7a c3ccd6 ffa25e ffb6c9 7fd0e8 ff7a70 a6dc8c ff8fb3 ffdd55 d6ecff url(#rb) ffb8dc c9b8ff ff8a75 ff94c2 8fd18a ff8080 ffc93c 9fe3f5 ffa0b4 8fd98f ffd24a c4d0ff".split(" ").map(c=>c[0]==="u"?c:"#"+c);
+const col=x=>C[Object.values(D).join(",").split(",").indexOf(x)];
+const G='<defs><linearGradient id="rb" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ff9aa2"/><stop offset=".35" stop-color="#ffe680"/><stop offset=".65" stop-color="#a8e6a1"/><stop offset="1" stop-color="#a9c8ff"/></linearGradient></defs>';
+let box=false,d=P.round,em="",cl="",n2="";
+const L=(x,y,w,z)=>T(x,y,n2,Math.min(z,w/(n2.length*.58)));
+const R=(x,y,w,h,c)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}" stroke="#2b2350" stroke-width="2"/>`;
+const T=(x,y,v,z=16)=>`<text x="${x}" y="${y}" font-size="${z}" text-anchor="middle" fill="#2b2350">${v}</text>`;
+const F=(c,dash,x=0,y=0,k=1)=>`<path transform="translate(${x} ${y}) scale(${k})" d="${d}" fill="${c}" stroke="#2b2350" stroke-width="${3/k}" ${dash?'stroke-dasharray="10 8"':''}/>`;
+const E=(x,y,r)=>`M${x-r} ${y}a${r} ${r} 0 1 0 ${2*r} 0a${r} ${r} 0 1 0 ${-2*r} 0Z`;
+const ears="M45 65L50 15L90 45Q100 43 110 45L150 15L155 65Q180 90 175 120C170 190 30 190 25 120Q20 90 45 65Z";
+const O=[
+[/Kalp|Çilek$/,P.heart],[/Yıldız/,P.star],[/Kelebek|Fiyonk/,P.fly],[/Pizza|Karpuz|Peynir/,P.tri],
+[/Kedi|Tilki/,ears],[/Panda|Ayı|Koala/,E(55,55,28)+E(145,55,28)+E(100,112,72)],
+[/Tavşan/,"M65 90C35 0 80-5 90 75Q100 72 110 75C120-5 165 0 135 90C190 120 165 185 100 185S10 120 65 90Z"],
+[/Balık|Balina/,"M20 110C50 40 120 45 150 95L188 60V165L150 130C120 180 50 175 20 110Z"],
+[/Bulut/,"M45 160C0 160 5 95 50 100C45 35 140 30 145 85C200 75 205 160 155 160Z"],
+[/^☁|Ay$/,"M130 20C20 30 20 180 140 180C80 140 75 70 130 20Z"],
+[/Mantar/,"M20 100C20 0 180 0 180 100H135L145 180H55L65 100Z"],
+[/Kaktüs/,"M80 185V140H35V70H60V115H80V35Q100 5 120 35V95H140V55H165V120H120V185Z"],
+[/Taç/,"M30 170L20 45L65 95L100 25L135 95L180 45L170 170Z"],
+[/Elmas/,"M55 40H145L185 90L100 180L15 90Z"],[/Roket/,"M100 5Q150 50 135 140L170 185H30L65 140Q50 50 100 5Z"],
+[/Çiçek|Yonca|Güneş/,E(100,50,38)+E(150,100,38)+E(100,150,38)+E(50,100,38)+E(100,100,48)],
+[/Dondurma|Havuç|Lolipop/,"M45 80C30 10 170 10 155 80L100 195Z"],
+[/Kek$/,"M30 100C10 40 90 5 100 30C130 0 195 50 170 100L150 180H50Z"],
+[/Tost/,"M40 180V90C0 70 25 25 100 25S200 70 160 90V180Z"],
+[/Patlamış/,"M55 190L30 75C20 40 60 30 75 45C85 15 125 15 130 45C160 25 190 50 170 75L145 190Z"],
+[/Sabun/,"M50 60H150Q185 60 185 110T150 160H50Q15 160 15 110T50 60Z"],
+[/Elma|Şeftali|Limon|Armut/,"M100 50C150 15 200 70 170 130Q140 195 100 170Q60 195 30 130C0 70 50 15 100 50Z"]];
+const B=[[/Telefon/,6,12,2],[/Süt/,5,9,5],[/Meyve suyu/,5,8,3],[/Hediye/,6,6,6],[/Zar/,5,5,5],[/Kitap/,8,11,2],[/Çanta/,8,9,4],[/Mum/,4,10,4],[/Silgi/,6,3,2],[/Fotoğraf/,9,6,4],[/Televizyon/,10,7,4],[/Oyun/,10,6,3],[/./,10,4,4]];
+const dims=()=>B.find(b=>b[0].test(n2)).slice(1);
+function deco(x,y,w,h){const cx=x+w/2,dot=(a,b)=>`<circle cx="${x+w*a}" cy="${y+h*b}" r="7" fill="#2b2350"/>`;
+ if(/Telefon/.test(n2))return R(x+5,y+14,w-10,h-30,"#e8f6ff")+`<circle cx="${cx}" cy="${y+7}" r="3"/><circle cx="${cx}" cy="${y+h-8}" r="5"/>`+T(cx,y+h*.45,em,26)+L(cx,y+h*.65,w-14,14);
+ if(/Zar/.test(n2))return dot(.2,.2)+dot(.8,.2)+dot(.2,.8)+dot(.8,.8)+L(cx,y+h*.57,w-14,18);
+ let o="";
+ if(/Hediye/.test(n2))o=R(cx-7,y,14,h,"#e0487a")+R(x,y+h*.25,w,12,"#e0487a")+T(cx,y-8,"🎀",34);
+ if(/Süt/.test(n2))o=`<path d="M${x} ${y}L${cx} ${y-32}L${x+w} ${y}Z" fill="#fff" stroke="#2b2350" stroke-width="3"/>`;
+ if(/Meyve/.test(n2))o=`<path d="M${cx+10} ${y}V${y-24}H${cx+34}" fill="none" stroke="#e0487a" stroke-width="7"/>`;
+ if(/Kitap/.test(n2))o=R(x+8,y,5,h,"#2b2350")+R(x+w-10,y+4,8,h-8,"#fff");
+ return o+T(cx,y+h*.5,em,Math.min(28,h*.4))+L(cx,y+h*.82,w-16,18)}
+function pic(k){
+ const c=k?cl:"#fff",tape=k===2?'<path d="M30 190L90 10M90 190L150 10" stroke="#8fdcff" stroke-width="16" opacity=".5"/>':"";
+ if(k<4){
+  if(box){const [w,h,p]=dims(),u=Math.min(180/(w+2*p),185/(2*h+2*p)),W=w*u,H=h*u,Q=p*u,x=100-W/2;
+   const o=R(x,0,W,H,c)+R(x,H,W,Q,c)+R(x,H+Q,W,H,c)+R(x,2*H+Q,W,Q,c)+R(x-Q,H+Q,Q,H,c)+R(x+W,H+Q,Q,H,c);
+   return o+(k?T(100,H+Q+H/2,em,Math.min(26,H*.5))+L(100,H+Q+H*.85,W-6,14):T(100,H+Q+H/2,w+"×"+h,13)+T(100,H+Q/2+4,w+"×"+p,11))+tape}
+  return F(c,k===3,0,0,.6)+F(c,k===3,80,0,.6)+(k?T(60,66,em,30)+L(60,92,70,14)+T(140,66,em,30)+L(140,92,70,14):T(60,70,"ön")+T(140,70,"arka"))+R(10,135,180,30,c)+T(100,156,"yan şerit: 3 cm")+tape}
+ if(box){const [w,h,p]=dims(),u=Math.min(130/w,130/h),W=w*u,H=h*u,Q=Math.min(p*u*.6,35),x=100-(W+Q)/2,y=115-H/2+Q/2;
+  const side=(pts,br)=>`<path d="${pts}" fill="${cl}" stroke="#2b2350" stroke-width="3" style="filter:brightness(${br})"/>`;
+  return side(`M${x} ${y}l${Q} ${-Q}h${W}l${-Q} ${Q}Z`,1.12)+side(`M${x+W} ${y}l${Q} ${-Q}v${H}l${-Q} ${Q}Z`,.8)+R(x,y,W,H,cl)+deco(x,y,W,H)+(k===4?T(100,8,"delik açık bırak",13):k===5?T(100,12,"☁️ ☁️",24):"")}
+ let o="";for(let j=18;j>0;j-=2)o+=`<g style="filter:brightness(.78)">${F(cl,0,j,-j)}</g>`;
+ o+=F(cl)+T(100,108,em,48)+L(100,140,110,22);
+ if(k===4)o+=T(100,8,"delik ⬇");if(k===5)o+=T(100,12,"☁️ ☁️",24);return o}
+const S=()=>box?[
+"Cetvelle resimdeki kutu açılımını çiz. Ön ve arka "+dims()[0]+" × "+dims()[1]+" cm, derinlik "+dims()[2]+" cm. Kenarlara ince yapıştırma payı bırak."+(/Süt/.test(n2)?" Sonra üste iki üçgen çatı parçası ekle.":/Meyve/.test(n2)?" Pipet için ayrıca ince bir kağıt şerit hazırla.":""),
+"Her yüzü boya. Üstüne adını yaz, sevimli bir yüz çiz.",
+"Boyalı tarafı şeffaf bantla kapla.",
+"Dış çizgiden tek parça olarak kes. İç çizgileri kesme!",
+"İç çizgilerden katla, kutu yap ve kenarlarını bantla. Bir yüzü açık bırak.",
+"Açık kapaktan elyaf ya da küçük sünger parçaları koy. Fazla doldurma, yumuşak kalsın.",
+"Kapağı bantla kapat. 3 boyutlu squishy hazır!"]:[
+"Kağıda {n} şeklini iki kez çiz: ön ve arka. Bir de 3 cm eninde uzun bir yan şerit çiz. Üçü squishy'yi 3 boyutlu yapar.",
+"Üç parçayı da boya.",
+"Boyalı tarafları şeffaf bantla kapla.",
+"Üç parçayı kes. Şerit, şeklin çevresini dolaşacak kadar uzun olmalı; kısa kalırsa ikinci bir şerit ekle.",
+"Yan şeridi ön yüzün kenarına küçük bantlarla yapıştır, sonra arka yüzü de şeride yapıştır. Üstte bir delik bırak.",
+"Delikten elyaf ya da küçük sünger parçaları koy.",
+"Deliği bantla kapat. 3 boyutlu squishy hazır!"];
+const $=i=>document.getElementById(i);
+let n="",i=0,t=null,cat="Hepsi";
+function list(){
+ $("cats").innerHTML="";
+ ["Hepsi",...Object.keys(D)].forEach(c=>{const b=document.createElement("button");b.textContent=c;b.setAttribute("aria-pressed",c===cat);b.onclick=()=>{cat=c;list()};$("cats").append(b)});
+ $("grid").innerHTML="";
+ const c0=new Set(D["Eşyalar ve kutular"].split(","));
+ Object.entries(D).filter(([c])=>cat==="Hepsi"||c===cat).flatMap(([,v])=>v.split(",")).forEach(x=>{
+  const [e,...r]=x.split(" "),b=document.createElement("button");b.className="sq";b.innerHTML="<b>"+e+"</b>"+r.join(" ");const k=col(x);b.style.background=k[0]==="u"?"linear-gradient(135deg,#ff9aa2,#ffe680,#a8e6a1,#a9c8ff)":k;b.style.color="#2b2350";
+  b.onclick=()=>{n=r.join(" ");i=0;em=e;cl=col(x);n2=n;box=c0.has(x)&&!/Peynir|Tost|Sabun|Patlamış| Top$/.test(x);d=(O.find(o=>o[0].test(n))||[0,P.round])[1];$("name").textContent=n+" squishy";$("home").hidden=true;$("make").hidden=false;show();scrollTo(0,0)};
+  $("grid").append(b)});
+}
+function show(){
+ $("shape").firstChild.innerHTML='<svg viewBox="0 -10 200 210" width="250" height="250">'+G+pic(i)+'</svg>';
+ $("text").textContent=(i+1)+". adım: "+S()[i].replace("{n}",n.toLocaleLowerCase("tr"));
+ $("prev").disabled=i===0;$("next").disabled=i===6;
+}
+function say(){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance($("text").textContent);u.lang="tr-TR";u.rate=.9;speechSynthesis.speak(u)}catch(e){}}
+function stop(){clearInterval(t);t=null;$("play").textContent="▶ Oynat";try{speechSynthesis.cancel()}catch(e){}}
+$("play").onclick=()=>{if(t)return stop();if(i===6)i=0;show();say();$("play").textContent="⏸ Durdur";t=setInterval(()=>{if(i<6){i++;show();say()}else stop()},9000)};
+$("next").onclick=()=>{stop();i++;show()};
+$("prev").onclick=()=>{stop();i--;show()};
+$("say").onclick=say;
+$("back").onclick=()=>{stop();$("make").hidden=true;$("home").hidden=false};
+$("shape").onclick=$("shape").onkeydown=()=>{$("shape").classList.add("squish");setTimeout(()=>$("shape").classList.remove("squish"),250)};
+list();
+</script>
+</body>
+</html>
